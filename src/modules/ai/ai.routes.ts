@@ -47,19 +47,34 @@ Select up to 4 most relevant products from the catalog above. Respond strictly i
   ]
 }`;
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${env.geminiApiKey}`;
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.3 },
-    }),
-  });
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+  let response: globalThis.Response | null = null;
+  let lastErr = "";
 
-  if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`Gemini API error (${response.status}): ${errText}`);
+  for (const model of models) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.geminiApiKey}`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.3,
+          responseMimeType: "application/json",
+        },
+      }),
+    });
+
+    if (res.ok) {
+      response = res;
+      break;
+    }
+    lastErr = `Gemini API error (${res.status}): ${await res.text()}`;
+    if (res.status !== 404) break;
+  }
+
+  if (!response) {
+    throw new Error(lastErr || "Gemini API request failed.");
   }
 
   const data = (await response.json()) as {
