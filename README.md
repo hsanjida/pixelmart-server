@@ -3,7 +3,7 @@
 Backend API for **PixelMart**, a multi-vendor digital product marketplace where independent creators sell website templates, UI kits, source code, graphics, e-books, and presentation templates.
 
 ## Live URL
-- Production API URL: `<your-deployed-server-url>`
+- Production API URL: `https://pixelmart-server-nu.vercel.app`
 
 ## Key Features
 - **Better Auth with MongoDB Adapter**: Email/password registration & login, optional Google OAuth, HTTP-only session cookies, and server-side RBAC (`Admin`, `Seller`, `Buyer`).

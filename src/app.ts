@@ -41,7 +41,13 @@ export function createApp() {
   );
   app.use(
     cors({
-      origin: [env.clientUrl, "http://localhost:3000"],
+      origin: Array.from(
+        new Set([
+          env.clientUrl,
+          "https://pixelmart-client-weld.vercel.app",
+          "http://localhost:3000",
+        ])
+      ),
       credentials: true,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
       allowedHeaders: ["Content-Type", "Authorization"],

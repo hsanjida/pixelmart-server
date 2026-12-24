@@ -16,7 +16,13 @@ function createAuth(db: Db) {
     database: mongodbAdapter(db),
     secret: env.betterAuthSecret,
     baseURL: env.betterAuthUrl,
-    trustedOrigins: [env.clientUrl],
+    trustedOrigins: Array.from(
+      new Set([
+        env.clientUrl,
+        "https://pixelmart-client-weld.vercel.app",
+        "http://localhost:3000",
+      ])
+    ),
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: false,
@@ -77,8 +83,9 @@ function createAuth(db: Db) {
     },
     advanced: {
       defaultCookieAttributes: {
-        sameSite: env.nodeEnv === "production" ? "none" : "lax",
-        secure: env.nodeEnv === "production",
+        sameSite:
+          env.nodeEnv === "production" || Boolean(process.env.VERCEL) ? "none" : "lax",
+        secure: env.nodeEnv === "production" || Boolean(process.env.VERCEL),
       },
     },
   });
