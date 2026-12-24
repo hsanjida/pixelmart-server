@@ -76,10 +76,13 @@ export function createApp() {
     }
   });
 
-  // Mount Better Auth handler BEFORE express.json()
-  app.all("/api/auth/{*any}", (req: Request, res: Response) => {
-    const auth = getAuth();
-    return toNodeHandler(auth)(req, res);
+  // Mount Better Auth handler BEFORE express.json() without stripping /api/auth
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.path === "/api/auth" || req.path.startsWith("/api/auth/")) {
+      const auth = getAuth();
+      return toNodeHandler(auth)(req, res);
+    }
+    return next();
   });
 
   app.use(express.json({ limit: "10mb" }));
