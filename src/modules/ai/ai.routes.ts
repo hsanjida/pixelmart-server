@@ -52,10 +52,13 @@ Select up to 4 most relevant products from the catalog above. Respond strictly i
   let lastErr = "";
 
   for (const model of models) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.geminiApiKey}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
     const res = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": env.geminiApiKey,
+      },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
@@ -133,11 +136,11 @@ router.post("/recommend", async (req: Request, res: Response) => {
           recommendations: enriched,
         });
       } catch (aiErr) {
-        console.error("AI API call failed, returning graceful error:", aiErr);
+        const errMsg = (aiErr as Error).message;
+        console.error("AI API call failed, returning graceful error:", errMsg);
         return res.status(502).json({
           success: false,
-          message:
-            "AI recommendation service is temporarily unavailable. Please check your GEMINI_API_KEY or try again shortly.",
+          message: `AI recommendation service error: ${errMsg}`,
         });
       }
     }
