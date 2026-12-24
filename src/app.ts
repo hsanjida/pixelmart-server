@@ -1,10 +1,11 @@
-import express, { Request, Response } from "express";
+import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import { toNodeHandler } from "better-auth/node";
 import { env } from "./config/env.js";
-import { getAuth } from "./config/auth.js";
+import { connectDB } from "./config/db.js";
+import { initAuth, getAuth } from "./config/auth.js";
 import usersRoutes from "./modules/users/users.routes.js";
 import categoriesRoutes from "./modules/categories/categories.routes.js";
 import productsRoutes from "./modules/products/products.routes.js";
@@ -14,6 +15,21 @@ import paymentsRoutes from "./modules/payments/payments.routes.js";
 import analyticsRoutes from "./modules/analytics/analytics.routes.js";
 import adminRoutes from "./modules/admin/admin.routes.js";
 import aiRoutes from "./modules/ai/ai.routes.js";
+
+let initPromise: Promise<void> | null = null;
+
+export function ensureInitialized(): Promise<void> {
+  if (!initPromise) {
+    initPromise = (async () => {
+      const db = await connectDB();
+      initAuth(db);
+    })().catch((err) => {
+      initPromise = null;
+      throw err;
+    });
+  }
+  return initPromise;
+}
 
 export function createApp() {
   const app = express();
@@ -33,13 +49,6 @@ export function createApp() {
   );
   app.use(morgan("dev"));
 
-  // Mount Better Auth handler BEFORE express.json()
-  const auth = getAuth();
-  app.all("/api/auth/{*any}", toNodeHandler(auth));
-
-  app.use(express.json({ limit: "10mb" }));
-  app.use(express.urlencoded({ extended: true }));
-
   app.get("/", (_req: Request, res: Response) => {
     res.json({
       success: true,
@@ -52,6 +61,29 @@ export function createApp() {
   app.get("/api/health", (_req: Request, res: Response) => {
     res.json({ success: true, status: "ok", timestamp: new Date().toISOString() });
   });
+
+  // Ensure MongoDB & Better Auth are initialized for serverless & local invocations
+  app.use(async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      await ensureInitialized();
+      next();
+    } catch (err) {
+      console.error("Initialization error:", err);
+      res.status(500).json({
+        success: false,
+        message: "Server initialization failed. Check MONGODB_URI and environment variables.",
+      });
+    }
+  });
+
+  // Mount Better Auth handler BEFORE express.json()
+  app.all("/api/auth/{*any}", (req: Request, res: Response) => {
+    const auth = getAuth();
+    return toNodeHandler(auth)(req, res);
+  });
+
+  app.use(express.json({ limit: "10mb" }));
+  app.use(express.urlencoded({ extended: true }));
 
   // Modular API routes
   app.use("/api/users", usersRoutes);
@@ -71,3 +103,6 @@ export function createApp() {
 
   return app;
 }
+
+const app = createApp();
+export default app;

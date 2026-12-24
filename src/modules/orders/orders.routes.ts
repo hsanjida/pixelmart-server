@@ -3,6 +3,7 @@ import { ObjectId } from "mongodb";
 import path from "path";
 import fs from "fs";
 import { getCollections } from "../../config/db.js";
+import { getPrivateUploadDir } from "../../config/storage.js";
 import { verifyToken, verifySeller } from "../../middleware/auth.middleware.js";
 
 const router = Router();
@@ -204,7 +205,7 @@ router.get("/download/:productId", verifyToken, async (req: Request, res: Respon
     }
 
     const storageKey = String(product.storageKey || "");
-    const filePath = path.resolve(process.cwd(), "uploads", "private", path.basename(storageKey));
+    const filePath = path.join(getPrivateUploadDir(), path.basename(storageKey));
 
     if (storageKey && fs.existsSync(filePath)) {
       return res.download(filePath, `${product.name.replace(/[^a-zA-Z0-9_-]/g, "_")}.${product.fileType.toLowerCase()}`);

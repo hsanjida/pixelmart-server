@@ -2,18 +2,14 @@ import { Router, Request, Response } from "express";
 import { ObjectId } from "mongodb";
 import multer from "multer";
 import path from "path";
-import fs from "fs";
 import { getCollections } from "../../config/db.js";
+import { getPrivateUploadDir } from "../../config/storage.js";
 import { optionalAuth, verifySeller, verifyToken } from "../../middleware/auth.middleware.js";
 
 const router = Router();
 
-// Ensure private storage directory exists
-const privateUploadDir = path.resolve(process.cwd(), "uploads", "private");
-fs.mkdirSync(privateUploadDir, { recursive: true });
-
 const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, privateUploadDir),
+  destination: (_req, _file, cb) => cb(null, getPrivateUploadDir()),
   filename: (_req, file, cb) => {
     const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, "_");
     cb(null, `${Date.now()}-${Math.round(Math.random() * 1e6)}-${safeName}`);
